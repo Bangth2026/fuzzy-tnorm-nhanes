@@ -1,0 +1,380 @@
+\documentclass[journal]{IEEEtran}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+\usepackage{microtype}
+\usepackage{array}
+\newtheorem{proposition}{Proposition}
+\makeatletter
+\renewcommand{\@IEEEsectpunct}{.\ \,}
+\makeatother
+\newcommand{\Rij}{R_{ij}}
+
+\begin{document}
+\title{Filling Missing Relations in a Graded Health Knowledge Graph of Depressive Symptoms: Path Composition, Matrix Completion, and a Pre-Specified Test of Hedging}
+
+\author{Truong~Hai~Bang$^{a,*}$ and~Van~An~Phan~Thi$^{b}$%
+\thanks{This research did not receive any specific grant from funding agencies in the public, commercial, or not-for-profit sectors.}%
+\thanks{$^{a}$Faculty of Engineering and Computer Science, Saigon International University, 8C Tong Huu Dinh Street, An Khanh Ward, Ho Chi Minh City, Vietnam.}%
+\thanks{$^{b}$VNU University of Education, Vietnam National University, Hanoi, G7 Building, No.~144 Xuan Thuy Street, Cau Giay District, Hanoi, Vietnam (e-mail: phanthivanantlls@gmail.com; telephone: +84~988~643~643).}%
+\thanks{$^{*}$Corresponding author: Truong Hai Bang, Faculty of Engineering and Computer Science, Saigon International University, 8C Tong Huu Dinh Street, An Khanh Ward, Ho Chi Minh City, Vietnam (e-mail: truonghaibang@siu.edu.vn; telephone: +84~918~264~026).}%
+\thanks{ORCID: Truong Hai Bang, https://orcid.org/0000-0001-5094-3128; Van An Phan Thi, https://orcid.org/0009-0005-4135-5689.}}
+
+\markboth{IEEE Journal of Biomedical and Health Informatics}{Truong and Phan Thi: Filling Missing Relations in a Graded Health Knowledge Graph}
+\maketitle
+
+\begin{abstract}
+\emph{Objective:} Graded health knowledge graphs for decision support must fill relations that no source measured, by composing paths with a triangular norm or by completing the relation matrix, yet the choice is rarely tested against independently measured relations. \emph{Methods:} We linked the nine Patient Health Questionnaire items with 15 correlates from 15,574 adults in the 2013--2018 National Health and Nutrition Examination Survey and predicted relations re-measured in 2007--2012, 2005--2006 and 2021--2023 under 11 missingness regimes. Minimax regret on development data tuned two hedges: path-consistent completion and a rank average of the product path and soft-impute. \emph{Results:} Completion ranked held-out relations better when single relations were missing at random; when whole relation types were missing, no method was detectably better than the product path within a type. In a test specified before the 2021--2023 files were downloaded, the rank average had smaller worst-case regret over the two patterns than the product path (difference 0.053, 95\% confidence interval 0.040 to 0.066) and than path-consistent completion (0.044, 0.032 to 0.055), leads that came from scattered gaps. Path-consistent completion added nearly nothing to the product path, no method stayed within 0.03 of the best in all 11 regimes, and the max--min rule ranked relations worse than the product on every target. \emph{Conclusion:} How relations went missing, more than the composition operator, decides which estimator fills a graded health graph best. \emph{Significance:} Clinical graph builders should record how each relation was measured and retire max--min composition.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Clinical decision support, depression, fuzzy relation composition, health knowledge graph, matrix completion, minimax regret, missing data, survey data.
+\end{IEEEkeywords}
+
+\section{Introduction}
+\IEEEPARstart{H}{ealth} knowledge graphs link symptoms, conditions and risk factors so that decision-support systems and symptom checkers can answer queries that span several relations. Most record only that a relation is asserted, as in Hetionet and PrimeKG [1], [2], in disease-centric graphs for depression [3] and in graphs learned from electronic medical records [4]. The evidence behind such relations is graded: depressive symptoms co-occur with each other, with chronic illness and with social conditions at strengths that differ by more than an order of magnitude, and network psychometrics models psychopathology as a weighted system of this kind [5], [6]. Turning graded evidence into an edge requires a threshold, and thresholds discard information [7], [8].
+
+A graded, or fuzzy, graph keeps each relation as a membership degree [9] and answers a multi-hop query by composing edge strengths with a triangular norm (t-norm) [10], [11]. On a path of three edges of strength 0.3, the minimum returns 0.3, the product 0.027 and the {\L}ukasiewicz t-norm 0, so the same graph can call one indirect link strong, weak or absent. Clinical fuzzy systems have used max--min composition since Sanchez [12], set the operator by convention and are evaluated as classifiers [13], [14]. Elsewhere, operators are compared by benchmark accuracy [15]--[17], fixed by design [18], [19], studied algebraically [20] or simulated [21]. Of 418 records screened on title and abstract (Supplementary Table S1), 41 applied a t-norm or another fuzzy conjunction to health data and none compared two or more t-norms against a relation measured independently of the one composed; the search missed the query-answering studies above, so this is a lower bound.
+
+A second question is whether composition is needed at all. Low-rank matrix completion [22], link-prediction indices and knowledge-graph embeddings [23], [24] fill in a missing relation from the rest of the matrix, and medical knowledge-graph completion combines path reasoning with learned representations [25]. Path features have long competed with such methods [26], [27]. Rule injection [28], [29] and path-based embeddings [30] combine the two views; closest in spirit, consistency-based procedures for incomplete fuzzy preference relations estimate a missing value through additive transitivity [31], [32], and T-transitive approximation repairs a fully observed relation [33].
+
+What these comparisons leave open is \emph{how} relations went missing. Guarantees for low-rank completion assume that observed entries are sampled uniformly at random [34], or with row and column weights [35]; in Rubin's terms the missingness must be ignorable [36]. A health graph rarely meets that assumption. Its relations come from sources that each measured some types of concept, a survey without lifestyle items or a registry without symptoms, so whole relation types are absent together, and a new concept enters with almost no measured relations. A composed path, in contrast, uses only the edges around the missing pair. Which family is better should therefore depend on the missingness pattern, and a graph builder seldom knows which pattern produced the gaps.
+
+We test this on a graph built from the US National Health and Nutrition Examination Survey (NHANES) that links the nine symptoms of the PHQ-9 with 15 socioeconomic, lifestyle and health correlates. The graph is small and dense by design, because a test of an inference rule needs every relation to be measurable again in an independent sample; the results are a proof of principle, not a test on a sparse multi-source graph. We ask:
+\begin{itemize}
+\item RQ1: How well does path composition recover independently measured relations, compared with completion, link prediction and embeddings, and how does this change with the pattern of missing relations?
+\item RQ2: Which t-norm should composition use, and what can such a test discriminate?
+\item RQ3: Can one estimator, tuned without knowing the pattern, reduce the worst-case loss across patterns, and does coupling completion with path consistency beat blending the two families?
+\end{itemize}
+The primary outcomes of RQ1 (completion minus product, cross-period $\rho$) and RQ2 (product minus Hamacher on the 276 symmetric dyads; Section~\ref{sec:direction}) were fixed in six hypotheses before the 2005--2006 cycle was downloaded. RQ3 was designed after every method's results on 2007--2012 and 2005--2006 were known, so those cycles are development evidence for it; three hypotheses on hedging, with the RQ1 and RQ2 outcomes as secondary ones, were fixed before the 2021--2023 files were downloaded. Nothing is tuned on a target, and analyses outside the pre-specified rules are exploratory. The contributions are:
+\begin{enumerate}
+\item an audit of five t-norms against independently measured relations, with design-based intervals, an account of why the product leads on directed relations, and two pre-specified tests on unused survey cycles;
+\item evidence across 11 missingness regimes that the better family depends on how relations went missing, linked to the sampling assumptions of completion;
+\item a minimax-regret rule that chooses an estimator without knowing the regime; a rank blend of the two families had the smallest worst-case regret over the two patterns it was tuned for in a pre-specified test, a lead from scattered gaps only, and path-consistent completion (PCC) is a negative result;
+\item a decision guide for builders of clinical knowledge graphs (Table~\ref{tab:guide}).
+\end{enumerate}
+
+\section{Data}
+NHANES is a continuous, nationally representative survey of the US civilian non-institutionalized population with a stratified, multistage design [37]; the PHQ-9 is administered in the mobile examination center (MEC) [38]. Development pools 2013--2018 and the held-out set 2007--2012; adults are included if all nine PHQ-9 items are valid and their MEC weight is positive: 15,574 of 17,192 in development and 15,886 of 17,970 held out (Supplementary Table S2). The 2005--2006 cycle was held back for the pre-specified test: 4,799 of 5,334 adults, with inactivity built, as pre-specified, from leisure-time activity in the past 30 days. NHANES August 2021--August 2023 was downloaded only after its plan was fixed (Section~\ref{sec:prespec}): 5,455 of 6,337 adults, 15 strata; there the PHQ-9 was self-administered by computer, and self-rated health, marital status and leisure-time activity used new items, mapped as written in the plan. Weights are MEC weights divided by the number of pooled cycles [37]. Missing correlates are handled pairwise (11,925 to 15,574 respondents per pair). Each period has 45 strata with two primary sampling units (PSUs) each (2005--2006: 15).
+
+The graph has 24 concepts of four types (Supplementary Table S3). A relation type is an ordered pair of source and target types, which gives 16 relation types; for withholding, they are grouped into 10 unordered type blocks, and withholding a block removes both directions of every relation in it.
+
+Each respondent $n$ has an activation $a_{n,c}\in[0,1]$ for each concept $c$. PHQ-9 items [39] are scored 0--3 and divided by 3. The other concepts use piecewise-linear or ordinal membership functions anchored at conventional cut-points [40]--[42]; a clinical psychologist (V.A.P.T.) reviewed each on a structured form and five were revised (Supplementary Table S4). Never-married respondents score 0.5 on no partner [43], [44] (0 and 1 as sensitivity analyses), non-melanoma skin cancer alone scores 0 on cancer [45], and short sleep, which overlaps with PHQ-9 item 3, is removed in a sensitivity analysis. NHANES data are public and de-identified, and their collection was approved by the NCHS Research Ethics Review Board (protocols \#2005-06, \#2011-17, \#2018-01 and \#2021-05), with written informed consent from all participants [46]; Saigon International University does not require ethics approval for secondary analysis of public anonymized data.
+
+\section{Methods}
+\emph{Study overview.} Every graph used for inference is built on the development cycles, and every prediction is scored against a relation measured on other respondents. Targets are the relation of the other half in 20 random splits of 2013--2018 by PSU within stratum (split-half design), the relation rebuilt from 2007--2012 (cross-period design) and, with the periods swapped, the 2013--2018 relation predicted from 2007--2012. The cross-period design is a replication, not a forecast. Sections~\ref{sec:cf}--\ref{sec:nocomp} define the relation and the predictors, Section~\ref{sec:pcc} the hedges and the rule that chooses among them, and Sections~\ref{sec:metrics}--\ref{sec:prespec} the estimands and the two pre-specified tests; Supplementary Algorithm S1 summarizes the audit.
+
+\subsection{A Survey-Weighted Fuzzy Certainty Factor}\label{sec:cf}
+The raw directed relation from concept $i$ to concept $j$ is the survey-weighted fuzzy subsethood [47]
+\begin{equation}
+S(i\to j)=\frac{\sum_n w_n\min(a_{n,i},a_{n,j})}{\sum_n w_n a_{n,i}},
+\end{equation}
+with sums over the respondents observed on both concepts. For binary (crisp) concepts $S=P(j\mid i)$, which grows with the prevalence of $j$. Let $S_0(i\to j)$ be its value if $j$ were independent of $i$, computed over the same respondents: $S_0=\sum_n w_n g_j(a_{n,i})/\sum_n w_n a_{n,i}$, where $g_j(x)$ is the survey-weighted mean of $\min(x,a_{n,j})$ over the marginal of $j$, evaluated on a grid of 201 points. The relation is the rescaled excess
+\begin{equation}
+\mu(i\to j)=\max\!\left(0,\frac{S(i\to j)-S_0(i\to j)}{1-S_0(i\to j)}\right),
+\end{equation}
+which for crisp concepts is the certainty factor $(P(j\mid i)-P(j))/(1-P(j))$ [48], [49], closely related to Loevinger's index [50]. $\mu$ is co-occurrence beyond chance, not severity or causation. Negative excess is set to zero (49 ordered pairs in 25 dyads in development, 48 in 24 held out); the signed relation is a sensitivity analysis. In development 503 ordered pairs are positive and 468 reach 0.01.
+
+\subsection{Direction as Prevalence Rescaling}\label{sec:direction}
+For a dyad with both directions positive, write $\mu_{ij}=\mu(i\to j)$, the symmetric relation $s_{ij}=\sqrt{\mu_{ij}\mu_{ji}}$ and the empirical direction ratio $r_{ij}=\mu_{ij}/\mu_{ji}$. Then, by definition and without approximation,
+\begin{equation}
+\mu_{ij}=s_{ij}\sqrt{r_{ij}},
+\end{equation}
+and for a two-edge path through $k$,
+\begin{equation}
+\mu_{ik}\mu_{kj}=s_{ik}s_{kj}\sqrt{r_{ij}}\sqrt{\varepsilon_{ikj}},\qquad \varepsilon_{ikj}=\frac{r_{ik}r_{kj}}{r_{ij}},\label{eq:cancel}
+\end{equation}
+and likewise for longer paths. When $\varepsilon\equiv1$, the direction factors of the intermediates cancel, and max-product composition of the directed relation equals max-product composition of the symmetric relation re-directed by the pair's own ratio. None of the other four t-norms has this property, because none is multiplicative.
+
+\begin{proposition}
+Let $i$ and $j$ be crisp concepts observed on the same respondents, with prevalences $p_i,p_j\in(0,1)$ and odds $o_c=p_c/(1-p_c)$. If $\mu_{ij},\mu_{ji}>0$, then $r_{ij}=o_j/o_i=:R_{ij}$, and $R_{ik}R_{kj}=R_{ij}$ for any third concept $k$.
+\end{proposition}
+\begin{proof}
+With joint prevalence $p_{ij}$, $\mu_{ij}=(p_{ij}-p_ip_j)/\{p_i(1-p_j)\}$ and $\mu_{ji}=(p_{ij}-p_ip_j)/\{p_j(1-p_i)\}$; the common numerator cancels in the ratio.
+\end{proof}
+
+Proposition~1 does not extend to graded concepts or to pairwise missingness, so we treat the cancellation as an empirical approximation (Supplementary Table S5). $r$ is defined for the 251 of 276 dyads with both directions positive. Over the 9,396 ordered triples whose three dyads are all positive, the median path-cancellation factor $\sqrt{\varepsilon}$ was 1.034 (90th percentile of $|\log\varepsilon|$ 0.26). Composing $s$ with the product and re-directing by $\sqrt{\Rij}$ reproduced the directed product's predictions (Spearman 0.998), and a complete-case analysis gave the same conclusions (Supplementary Table S6). Because the directed comparison mixes the composition rule with its treatment of prevalence, the symmetric relation is the cleaner test of RQ2; because re-direction penalizes a t-norm whose output is off the multiplicative scale of $s$, we also map each composed relation onto that scale first (power map or isotonic regression, leave-dyad-out; Supplementary Methods).
+
+\subsection{Leave-Dyad-Out Path Composition}
+For every ordered pair we take the strongest indirect path in the development relation,
+\begin{equation}
+\hat\mu_T(i\to j)=\max_{\pi\in\mathcal{P}_{ij}}T\bigl(\mu(e_1),\ldots,\mu(e_{|\pi|})\bigr),
+\end{equation}
+where $\mathcal{P}_{ij}$ holds the simple paths of two or three edges whose intermediate concepts are distinct from each other and from $i$ and $j$; such paths use neither $i\to j$ nor $j\to i$, so the prediction is leave-dyad-out. We compare five t-norms [11]: the minimum $T_M=\min(x,y)$, the product $T_P=xy$, the Hamacher t-norm $T_H=xy/(x+y-xy)$, the Yager t-norm $T_Y=\max(0,1-\sqrt{(1-x)^2+(1-y)^2})$ and the {\L}ukasiewicz t-norm $T_L=\max(0,x+y-1)$, and three parametric families (Hamacher, Frank, Schweizer--Sklar) tuned within development. The maximum is computed exactly in cubic time, excluding repeated vertices and the withheld edges (Supplementary Algorithm S2).
+
+\subsection{Predictors Without Composition}\label{sec:nocomp}
+\emph{Link prediction and embeddings.} Weighted common neighbours $\sum_k\mu_{ik}\mu_{kj}$, its Adamic--Adar and resource-allocation weightings, Katz and personalized PageRank intermediates. Katz damping (half the reciprocal spectral radius) and the PageRank restart probability (0.15) are fixed. A learned path model is a ridge regression on eight path features. DistMult [23] and ComplEx [24] embeddings were fitted by regressing $\mu$ on the sigmoid of the score, with dimension and penalty chosen by five-fold dyad cross-validation within development and a fixed initialization seed.
+
+\emph{Completion and regression.} Rank-$k$ completion by iterated truncated singular value decomposition [22], with $k$ chosen by five-fold dyad cross-validation within development (rank 3); soft-impute with a nuclear-norm penalty chosen by cross-validation from $\{0.01,\ldots,0.6\}$ (extended to 5 as a check), on the logit scale with a fixed offset, back-transformed to $[0,1]$; cross-validation chose the logit scale over the raw one (0.917 against 0.888) and in all 10 blocks of the block design, so it is primary everywhere; three-factor non-negative matrix factorization (NMF); a degree-corrected block model [51]; and a prevalence-and-block regression. The reverse edge rescaled by prevalence odds reads the withheld dyad itself and is reported apart.
+
+\emph{Masking and tuning.} In every design the withheld set $H$ contains both directions of each withheld dyad, no predictor sees an entry of $H$, and cross-validation folds remove both directions together (Supplementary Table S7). In the single-dyad design the rank, penalty and embedding settings were chosen once on the full development matrix, so the withheld dyad helped choose them but never fit them; a nested check re-chose them inside every outer mask (Section~\ref{sec:rq1}).
+
+\emph{Missingness and density.} Beyond single dyads, which are missing completely at random at the level of relations [36], we withhold (i) a random 10--75\% of dyads (100 repetitions per level, the same mask for every predictor within a repetition); (ii) every relation of one concept except those with $m\in\{1,3,6\}$ randomly chosen anchors, for each concept in turn (10 repetitions), which mimics adding a concept for which little has been measured; (iii) every relation in one of the 10 type blocks, a pattern in which missingness is determined by the relation type and the sampling is far from uniform; and (iv) every relation not measured by any of three simulated sources that each recorded two concept types. Tuning uses the observed relations only. To approach a sparse graph, we thin the development graph by strength (top 50\% or 25\% of edges) or at random (50\% or 25\%, 20 repetitions) and score every predictor on the relations it does not record.
+
+\subsection{Path-Consistent Completion and Blends}\label{sec:pcc}
+Let $\Omega$ be the observed off-diagonal cells of the development relation $\mu$, $m$ the mean of $\mu$ on $\Omega$, and $b_{ij}(X)=\max_{k\notin\{i,j\}}T(X_{ik},X_{kj})$ the best two-edge composition of a matrix $X$ under a t-norm $T$. Path-consistent completion (PCC) solves
+\begin{multline}
+\min_{X\in[0,1]^{n\times n}}\tfrac12\|P_\Omega(X-\mu)\|_F^2+\lambda\|X-m\|_*\\
++\tfrac{\gamma}{2}\sum_{(i,j)\notin\Omega,\,i\ne j}\bigl(b_{ij}(X)-X_{ij}\bigr)^2,\label{eq:pcc}
+\end{multline}
+where $\|\cdot\|_*$ is the nuclear norm and $P_\Omega$ keeps the observed cells. The first two terms are soft-impute [22]; the third asks every unobserved relation to agree with its strongest composed path. The gradient of the third term also reaches the edges of each best path, most of them observed, so observed cells move too. Where estimation for incomplete fuzzy preference relations imposes additive transitivity [31], [32] and graph-regularized completion penalizes differences between rows linked in a side graph [52], PCC imposes max-$T$ transitivity on top of a low-rank term. We solve \eqref{eq:pcc} by proximal gradient with step $\eta=1/(1+3\gamma)$, singular-value thresholding and clipping to $[0,1]$, with the product t-norm unless stated (Supplementary Algorithm S3 and Proposition S1). With $\lambda=0$ and one dyad withheld, every two-edge path of the withheld cells runs through observed cells, so the global minimizer is the two-edge product path. Fits stop at 300 or 400 iterations; run to 3,000, no $\rho$ moved by more than 0.003 (Supplementary Table S27).
+
+\emph{Blends.} To ask whether the path term adds anything beyond combining the two families, we blend their predictions with a weight $w\in\{0,0.1,\ldots,1\}$: the rank blend $w\,\mathrm{rank}(\text{product})+(1-w)\,\mathrm{rank}(\text{logit soft-impute})$, ranks taken over the cells withheld by one mask; the same mean on the relation scale; and a raw blend of the product with raw-scale soft-impute at $\lambda=0.03$ (PCC with $\gamma=0$), which replaces the penalty by averaging.
+
+\emph{Choosing one setting without knowing the regime.} We use the minimax-regret criterion of decision theory [53]. For each $\theta=(\lambda,\gamma)$ in $\{0.003,0.01,0.03,0.1,0.3\}\times\{0,0.5,1,2,5,10,20\}$ we compute two cross-validation scores on 2013--2018 alone: $s_{\mathrm{dyad}}(\theta)$, the mean $\rho$ over five folds of random dyads, and $s_{\mathrm{type}}(\theta)$, the pair-weighted within-block $\rho$ when each of the 10 type blocks is withheld in turn. With regret $g_r(\theta)=\max_{\theta'}s_r(\theta')-s_r(\theta)$, we take $\theta^*=\arg\min_\theta\max_r g_r(\theta)$; the blend weights are chosen by the same rule. In the type-block design the block being predicted is removed before selection, so $\lambda$, $\gamma$ and $w$ are re-chosen for each block, and every inner block fold is computed with two blocks withheld. Settings are not re-chosen inside JRR replicates. A leave-one-regime-out check adds three development regimes (random 25\% and 50\% of dyads, one anchor) and scores each left-out regime on the target.
+
+On a target, the regret of a method in a design is its gap to the best of six methods (PCC, rank blend, product, Katz, logit soft-impute, rank-3 completion) in that design. Its worst-case regret over the two selection regimes is the larger of its single-dyad and type-block regrets; we also report the worst case over 11 regimes (single dyads, type blocks, random 25\% and 50\%, cold start with $m=1,3,6$, the two simulated-source designs, random thinning to 50\% and 25\%). Strength thinning is reported apart, because there an absent edge is known to be weak and treating it as unobserved is a misspecification. We call a method safe in a set of regimes if its regret is at most $\delta=0.03$ (Section~\ref{sec:metrics}) in each of them. Adding Hamacher, and ComplEx where it was run, did not change the method with the smallest worst-case regret (Supplementary Table S25).
+
+\subsection{Estimands, Metrics, Illustrative Query and Inference}\label{sec:metrics}
+Spearman's $\rho$ is the primary measure, because a query returns an order. With single or random dyads withheld it is computed over all withheld ordered pairs. With whole type blocks withheld the primary estimand is the pair-weighted mean of within-block $\rho$, the order inside one missing type; $\rho$ pooled over the 552 predictions also rewards placing each block at the right level and is reported beside it. We also report precision among the top $K=138$ predictions for upper-quartile target relations, the area under the ROC curve and the mean absolute error. On the symmetric relation $s_{ij}$ the comparisons are made over the 276 dyads, and the directed result is checked by composing on $s_{ij}$ and re-directing by $\sqrt{\Rij}$ estimated from development prevalences.
+
+An illustrative query mimics a clinical use: for each PHQ-9 symptom, which of five modifiable correlates is most strongly linked to it (Supplementary Table S9). Intervals use jackknife repeated replication (JRR) for the two-PSU design [37]. Each replicate deletes one PSU of one stratum, doubles the other's weights and rebuilds that period's relation, re-choosing ranks and penalties: $45+45$ replicates in the cross-period design ($45+15$ in the pre-specified tests). $SE^2=\sum_r(\theta_r-\hat\theta)^2$ adds the variances of the two independent periods; differences are computed within each replicate on the same masks, and intervals are $\hat\theta\pm1.96\,SE$. Random-mask designs report means and standard deviations over repetitions, which the JRR does not cover; Rao--Wu bootstrap replicates [54] enter only a coverage comparison. In a clustered simulation (Supplementary Table S10) JRR intervals for differences in $\rho$ covered in 95\% and 97\% of 100 replicates but those for $\rho$ itself in only 74\%, so we interpret differences and treat intervals for levels as descriptive. The 11 differences against the product in Table~\ref{tab:main} are Holm-adjusted; a jackknife over the 24 concepts gives a second standard error.
+
+An interval that contains zero shows only that no difference was detected; a two one-sided test (TOST) [55], [56] on the 90\% JRR interval then asks whether it lies within $\pm\delta$. $\delta=0.03$ is a reproducibility benchmark, the change in one method's $\rho$ when only the target sample changes (0.009 to 0.023 in Table~\ref{tab:main}), not a threshold of practical importance; $\delta=0.05$ is looser, and both were chosen after the 2005--2006 test.
+
+\subsection{Simulations, Measures and Pre-Specified Tests}\label{sec:prespec}
+Relation-level simulations used t-norm-transitive closures and factor models (Supplementary Tables S12--S13); respondent-level simulations drew 15,000 respondents per sample from chained or factor models, also on graphs of 48 and 96 concepts (Supplementary Methods). To separate the rule from the association measure, RQ1 and RQ2 were repeated on the positive parts of the survey-weighted Pearson correlation, Yule's $Q$ and the graphical-lasso partial correlation, a conditional measure as in network psychometrics [6].
+
+The pre-specified test used the development relation unchanged and the 2005--2006 relation as target. Its six hypotheses and decision rules (Supplementary Table S30) are in \texttt{confirmatory/PLAN.md}, added by commit \texttt{0ba672c} 1.5 hours before the 2005--2006 download code, checksums and results first appear (commit \texttt{a372f21}, 16 November 2026). Git timestamps are set by the committer, so we call the test pre-specified, not preregistered. The plan had no power calculation and H4 named no soft-impute scale (the script used the raw one).
+
+A second plan, \texttt{confirmatory/PLAN\_2021.md}, covers NHANES August 2021--August 2023. It was added by commit \texttt{372dfee}, whose push GitHub's activity log records at 06:13:17 UTC on 22 November 2026, three seconds before the files were downloaded; only the public codebooks had been read, to map the changed items. The Zenodo record of version 2.1.0 (10.5281/zenodo.24436001) archives plan, checksums and results together; it documents the files used, not the order of plan and download. The plan fixes the development relation, the PCC setting and blend weights chosen on 2013--2018, the six methods that define regret and the JRR over $45+15$ strata. It was written after the results on 2007--2012 were known, including the blend's lead there. The raw blend, whose result over 11 regimes was already known, was not added to the reference set and enters only descriptively; it was never best in either design, so adding it would change no regret (Supplementary Methods). The primary hypotheses concern worst-case regret over the single-dyad and type-block designs: P1, product minus rank blend $>0$; P2, PCC minus rank blend $>0$; P3, product minus PCC $>0$, each met if the 95\% interval lies above 0. Secondary hypotheses repeat the RQ1 and RQ2 outcomes: S1, rank-3 completion minus product $>0$ on single dyads; S2, product minus Hamacher on symmetric relations, met if the interval contains 0; S3, product minus minimum $>0$. The other regimes are descriptive.
+
+\section{Results}
+\subsection{RQ1: Paths Against Completion}\label{sec:rq1}
+With one dyad withheld at a time (Table~\ref{tab:main}), completion ranked held-out relations better than every path rule. For the primary outcome, rank-3 completion reached $\rho=0.908$ against 0.878 for the product, a difference of 0.030 (JRR 95\% CI 0.012 to 0.048, rank re-chosen in every replicate). Soft-impute was 0.040 above the product and NMF 0.029; ComplEx was 0.018 above it with an interval including zero. Of the 11 differences against the product, all but ComplEx had Holm-adjusted $p\le0.003$ (Supplementary Table S15). Re-choosing tuning parameters inside each mask changed little (completion 0.905, soft-impute 0.918). Rank-1 completion within each type block correlated 0.879 with the product's predictions, consistent with max-product acting as a local multiplicative factorization \eqref{eq:cancel}.
+
+\begin{table*}[!t]
+\caption{Leave-Dyad-Out Prediction of Measured Relations (552 Ordered Pairs)}\label{tab:main}
+\centering\scriptsize
+\begin{tabular}{@{}llcccccc@{}}
+\toprule
+Predictor & Input & Cross-period $\rho$ [95\% CI]$^{a}$ & Split-half & Swapped & MAE & Prec@138 & AUC$^{b}$\\
+\midrule
+\multicolumn{8}{@{}l}{\emph{Path composition (t-norms)}}\\
+Product & paths & 0.878 [0.859, 0.897] & 0.869 & 0.866 & 0.070 & 0.797 & 0.941\\
+Hamacher & paths & 0.854 [0.834, 0.873] & 0.845 & 0.831 & 0.055 & 0.790 & 0.933\\
+Minimum & paths & 0.730 [0.672, 0.787] & 0.732 & 0.721 & 0.077 & 0.681 & 0.888\\
+Yager ($p=2$) & paths & 0.689 [0.621, 0.758] & 0.669 & 0.690 & 0.089 & 0.746 & --\\
+{\L}ukasiewicz & paths & 0.321 [0.248, 0.394] & 0.324 & 0.332 & 0.116 & 0.507 & --\\
+\multicolumn{8}{@{}l}{\emph{Link-prediction indices, learned paths and embeddings}$^\dagger$}\\
+Resource allocation & intermediates & 0.853 [0.831, 0.874] & -- & -- & 0.079 & 0.732 & 0.918\\
+Adamic--Adar & intermediates & 0.836 [0.815, 0.857] & -- & -- & 0.053 & 0.725 & --\\
+Katz & walks, dyad removed & 0.770 [0.748, 0.792] & -- & -- & 0.105 & 0.681 & 0.876\\
+ComplEx & rest of matrix & 0.896 [0.840, 0.952] & -- & -- & 0.032 & 0.790 & 0.950\\
+\multicolumn{8}{@{}l}{\emph{Completion and regression}$^\dagger$}\\
+Rank-$k$ completion, rank by CV once & rest of matrix & 0.908 [0.891, 0.924] & 0.892 & 0.904 & 0.032 & 0.804 & 0.949\\
+Soft-impute (logit), penalty by CV once & rest of matrix & 0.918 [0.898, 0.938] & 0.904 & 0.913 & 0.033 & 0.797 & 0.958\\
+NMF, 3 factors & rest of matrix & 0.907 [0.891, 0.924] & -- & -- & 0.033 & -- & --\\
+\multicolumn{8}{@{}l}{\emph{Same dyad (opposite direction; not leave-dyad-out)}$^\dagger$}\\
+Reverse edge $\times$ prevalence odds & $\mu(j\to i)$ & 0.953 & 0.948 & 0.949 & 0.021 & 0.862 & 0.974\\
+Direct development edge (ceiling) & $\mu(i\to j)$ & 0.954 & -- & -- & 0.019 & -- & --\\
+\bottomrule
+\end{tabular}
+\par\smallskip\parbox{\textwidth}{\scriptsize Cross-period: 2013--2018 predicts 2007--2012. Split-half: mean over 20 PSU splits of 2013--2018. Swapped: 2007--2012 predicts 2013--2018. Prec@138: share of the 138 upper-quartile target pairs among a predictor's top 138. $^a$JRR intervals for levels undercovered in simulation (74\%) and are descriptive; inference rests on differences (Supplementary Table S15). $^b$Top quartile. Not shown (cross-period $\rho$): tuned parametric families 0.881, learned path model 0.872, DistMult 0.714, degree-corrected block model 0.761, prevalence-and-block regression 0.754. $^\dagger$Added after code release v1.0.0. --: not computed.}
+\end{table*}
+
+\subsection{RQ1: Missing Relations and Thinner Graphs}
+Fig.~\ref{fig:miss} shows how the comparison changed with the pattern of missingness. With random dyads withheld, soft-impute on the logit scale, the scale chosen by cross-validation, led at every level (0.896, 0.881, 0.816 and 0.496 at 10--75\%, against 0.861, 0.828, 0.743 and 0.452 for the product); rank-3 completion led only at 10\% and 25\%. When one concept kept $m$ anchor relations, summarized by the median $\rho$ over concepts in ten repetitions, rank-3 completion led at $m=6$ (0.835, product 0.808) and $m=3$ (0.770, product 0.718), whereas at $m=1$ Katz was highest (0.621; rank-3 0.587, product 0.560). In the five repetitions of Table~\ref{tab:regimes}, logit soft-impute led the product at $m=6$ and $m=3$ but fell to 0.389 at $m=1$ (product 0.592), because the penalty shrinks the almost empty row toward the mean.
+
+With whole relation types withheld (Supplementary Table S8), the two estimands gave different answers. On the primary one, the pair-weighted mean of within-block $\rho$, the product reached 0.711 and Katz 0.711 (difference $-0.000$, JRR $-0.026$ to 0.025; equivalent within $\pm0.03$ by TOST, $p=0.012$). Against soft-impute with penalty and scale chosen on the other blocks (the logit scale in all 10), the difference was 0.072 ($-0.005$ to 0.149), so no lead of the product over completion was detected; the raw-scale variant, never chosen, trailed the product by 0.127 (0.068 to 0.185). Rank-3 completion reached only 0.420 (its interval is descriptive because two outlying replicates give 98\% of its width; Supplementary Fig.~S1), and Hamacher (0.636), ComplEx (0.657) and the minimum (0.547) were also below the product. Pooled over all 552 predictions, Katz was ahead of the product (0.730 against 0.680; $-0.071$ to $-0.030$). Under simulated sources the product led in one configuration and Hamacher, Katz and the product were within 0.03 in the other (Supplementary Table S16).
+
+Thinning by strength and at random gave different pictures (Fig.~\ref{fig:miss}d): keeping the top 50\% of edges, the product led on the unrecorded relations (0.613 against 0.557 for Katz and rank-3 completion), whereas with edges kept at random soft-impute led at 50\% (0.806 against 0.758) and no order was stable at 25\%.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.94\textwidth]{fig_missingness.pdf}
+\caption{Path rules against completion and Katz as relations go missing (Spearman $\rho$ with the held-out relation on the withheld or unrecorded pairs). (a) Single dyads and a random 10--75\% of dyads (100 repetitions; soft-impute 50). (b) Cold start: one concept at a time with $m$ anchor relations kept; median over the 24 concepts (10 repetitions; soft-impute 5). (c) Whole relation types (pair-weighted mean over 10 blocks; product and Katz coincide at 0.711) and two configurations of three simulated sources. (d) Graph thinned by strength (top 50\%, 25\%) or at random (50\%, 25\% of edges kept, 20 repetitions); completion treats absent edges as zeros after strength thinning and as unobserved after random thinning. Bars: JRR 95\% intervals or $\pm1$ SD over repetitions. Soft-impute is not shown after strength thinning, where it fails ($\rho<0$).}\label{fig:miss}
+\end{figure*}
+
+\subsection{RQ2: Which t-Norm, and What the Test Can Tell}
+On symmetric relations, the primary outcome, no difference between the product and the Hamacher t-norm was detected: 0.825 against 0.826 (difference $-0.001$, JRR $-0.023$ to 0.020), and a TOST added after the pre-specified test placed the difference within $\pm0.03$ ($p=0.005$). Both were well ahead of the minimum (0.691), Yager (0.572) and {\L}ukasiewicz (0.101). On directed relations the product led Hamacher by 0.024 (0.013 to 0.035), 1.6 standard errors of a jackknife over concepts. Section~\ref{sec:direction} explains the lead: re-directed by $\sqrt{\Rij}$, the symmetric product gave $\rho=0.879$ (directed 0.878) but Hamacher fell to 0.822, because its output is not on the multiplicative scale of the direction factor. Mapping each output onto the scale of $s$ before re-direction cut product minus Hamacher from 0.056 to 0.012 with a power map and to $-0.003$ with isotonic regression (Supplementary Table S17). On directed relations the order of t-norms therefore reflects mainly how each output is scaled against the prevalence factor.
+
+Other measures did not all agree (Supplementary Table S11): the product beat Hamacher on the positive Pearson and the partial correlation, not detectably on Yule's $Q$, and on the partial correlation completion no longer led. In the illustrative query the product's best path recovered the measured top correlate of 2007--2012 for eight of nine symptoms, as did the direct development edge; rank-3 completion recovered seven, Hamacher six and the minimum one (Supplementary Table S9). Simulations recovered the generating t-norm in 99.5--100\% of relation-level replicates (Supplementary Methods).
+
+\subsection{Pre-Specified Test (NHANES 2005--2006)}
+The 2005--2006 relation correlated 0.894 with the development relation (rules and results: Supplementary Tables S14, S30). The product beat the minimum (H3; 0.145, 0.088 to 0.203). H4 was met only because the pre-specified script used raw-scale soft-impute; against the logit scale that cross-validation chose, no lead was detected (0.086, $-0.002$ to 0.174). Completion led the product on single dyads by 0.028, but the interval included zero ($-0.008$ to 0.064; H1), and a true difference of 0.030 would meet the rule in only 37\% of samples. H2 (product $-$ Hamacher, $-0.008$) and H5 (product $-$ Katz within types, 0.001) were met; TOSTs placed both within $\pm0.05$ but not $\pm0.03$, so they show no detected difference, not equivalence.
+
+\begin{table*}[!t]
+\caption{Choosing a Completion Rule Without Knowing the Missingness Pattern (2013--2018 Predicts 2007--2012)}\label{tab:regimes}
+\centering\scriptsize
+\setlength{\tabcolsep}{4.0pt}
+\begin{tabular}{@{}lcccccccccccc@{}}
+\toprule
+ & \multicolumn{2}{c}{Selection regimes} & \multicolumn{2}{c}{Random dyads} & \multicolumn{3}{c}{Cold start, $m$ anchors} & \multicolumn{2}{c}{Sources} & \multicolumn{2}{c}{Random thinning} & Worst-case regret\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-8}\cmidrule(lr){9-10}\cmidrule(lr){11-12}\cmidrule(l){13-13}
+Method & Dyad & Type & 25\% & 50\% & 1 & 3 & 6 & A & B & 50\% & 25\% & 2 regimes / 11 regimes\\
+\midrule
+PCC ($\lambda=.003$, $\gamma=.5$) & .886 & .706 & .834 & .758 & .489 & .725 & .812 & \textbf{.516} & \textbf{.488} & .765 & .490 & .034 / .141\\
+PCC ($\lambda=.03$, $\gamma=2$)$^{a}$ & .894 & .696 & .839 & .758 & .365 & .704 & .819 & .541 & .451 & .763 & .482 & .025 / .265\\
+Rank blend ($w=.5$) & \textbf{.920} & \textbf{.718} & \textbf{.886} & \textbf{.832} & .586 & .762 & \textbf{.860} & .415 & .481 & \textbf{.835} & \textbf{.542} & .000 / .101\\
+Raw blend ($w=.6$) & .902 & .693 & .872 & .813 & .613 & .742 & .852 & .463 & .482 & .821 & .547 & .025 / .052\\
+Product path & .878 & .711 & .828 & .753 & .592 & .737 & .808 & .495 & .457 & .758 & .458 & .042 / .084\\
+Hamacher path & .854 & .636 & .814 & .743 & .568 & .721 & .789 & .277 & .480 & .747 & .486 & .082 / .239\\
+Katz & .770 & .711 & .745 & .695 & \textbf{.630} & .741 & .767 & .311 & .470 & .690 & .467 & .150 / .205\\
+Soft-impute (logit) & .918 & .639 & .885 & .814 & .389 & .745 & .855 & .147 & .372 & .805 & .450 & .079 / .369\\
+Rank-3 completion & .908 & .420 & .853 & .637 & .600 & \textbf{.767} & .837 & .284 & .322 & .738 & .396 & .299 / .299\\
+\bottomrule
+\end{tabular}
+\par\smallskip\parbox{\textwidth}{\scriptsize Spearman $\rho$ with the 2007--2012 relation on the withheld or unrecorded relations. Dyad: single dyads withheld (552 ordered pairs). Type: whole type blocks withheld, pair-weighted mean of within-block $\rho$; PCC settings and blend weights chosen without the evaluated block. Random dyads, random thinning: means of 20 repetitions; cold start: median over concepts, five repetitions. Bold: best of the six methods that define regret (Section~\ref{sec:pcc}). Settings chosen on 2013--2018 and kept fixed. Regrets use unrounded $\rho$. Strength thinning and further variants: Supplementary Table S25. $^a$Setting chosen on the grid $\lambda\ge0.03$ of the earlier version.}
+\end{table*}
+
+\subsection{RQ3: Hedging Across Missingness Patterns}
+Minimax regret over the two development regimes chose $\lambda=0.003$ and $\gamma=0.5$ (largest development regret 0.005; Supplementary Table S19; per block, $\lambda$ 0.003--0.03 and $\gamma$ 0.5--5) and the rank-blend weight $w=0.5$.
+
+Table~\ref{tab:regimes} lists every method under every regime. On the two selection regimes the rank blend was best in both (0.920 with single dyads, 0.718 with whole types), so its worst-case regret was 0; PCC's was 0.034 and the product's 0.042. PCC's advantage over the product, 0.008 (JRR 95\% CI 0.003 to 0.012), came from single dyads and lay within $\pm0.03$ (TOST $p<0.001$). The blend's advantage over PCC, 0.034 (0.025 to 0.043), also came from single dyads; on withheld types the blend, PCC and the product did not differ detectably (blend $-$ PCC 0.012, $-0.021$ to 0.045; PCC $-$ product $-0.005$, $-0.042$ to 0.033). In 2005--2006 the order was the same (Table~\ref{tab:prespec}), but neither lead of the blend was detected.
+
+Outside the two selection regimes no method was safe (Section~\ref{sec:pcc}). PCC was best under both simulated-source designs (0.516 and 0.488) and the worst hedge at cold start with one anchor (0.489 against 0.630 for Katz); the rank blend led with random dyads, random thinning and six anchors but fell to 0.415 under source design A. Over the 11 regimes the worst-case regret was 0.052 for the raw blend, 0.084 for the product, 0.101 for the rank blend and 0.141 for PCC (0.265 with the earlier setting). Leaving one development regime out gave largest target regrets of 0.044, 0.079 and 0.141 for the rank blend, product and PCC (Supplementary Table S26).
+
+With $\lambda=0$, PCC reproduced the two-edge product path (largest difference $8\times10^{-6}$), which gave the same $\rho$ as the two-or-three-edge path, so PCC's 0.008 comes from the small nuclear-norm term (Supplementary Table S27). With whole types withheld PCC was below the product in all three cycles ($-0.005$, $-0.006$, $-0.015$). Inside PCC on symmetric relations Hamacher (0.848) edged the product (0.838) (Supplementary Table S28).
+
+\subsection{Pre-Specified Test (NHANES 2021--2023)}
+The 2021--2023 relation correlated 0.881 with the development relation. All six pre-specified hypotheses were met (Table~\ref{tab:prespec}). The rank blend had smaller worst-case regret than the product (P1) and than PCC (P2), and PCC smaller than the product (P3). The worst case of the rank blend, PCC and the product lay in the single-dyad design, so P1--P3 measure single-dyad differences (Table~\ref{tab:prespec}, lower part), where completion had led the product in every earlier cycle. In the type-block design, the part of the hedge still to be shown, the blend did not differ detectably from the product (0.011, $-0.034$ to 0.055) or from PCC (0.026, $-0.026$ to 0.078), and equivalence with the product within $\pm0.03$ was not shown (TOST $p=0.19$; 2007--2012: 0.15). Its standard error, 0.022 (0.019 from the development replicates), would have to fall to 0.010 for a TOST with power 0.8, which needs both samples about five times as large. P3's margin, 0.009, lay within $\pm0.03$ (TOST $p<0.001$).
+
+Rank-3 completion beat the product on single dyads (S1) by 0.089, three times the earlier gaps, mostly in symptom--correlate pairs (0.097, against $-0.026$ on 2007--2012, when correlate--correlate pairs carried the lead), so the direction of S1 replicated but the pairs that carried it did not. Symptom--correlate relations also shifted most (Spearman 0.78 with 2013--2018, against 0.92 for 2007--2012; Supplementary Table S31) and every PHQ-9 item's mean activation rose; the switch to self-administration is a possible, untested cause. On symmetric relations no product--Hamacher difference was detected (S2; $-0.019$, favouring Hamacher); a TOST placed it within $\pm0.05$ ($p=0.017$) but not $\pm0.03$ ($p=0.23$). The product beat the minimum (S3). Over nine descriptive regimes (Supplementary Table S29) PCC was again worst at cold start (worst-case regret 0.154) and its lead under simulated sources did not recur.
+
+\begin{table}[!t]
+\caption{Pre-Specified Test: 2013--2018 Predicts 2021--2023 (5,455 Adults)}\label{tab:prespec}
+\centering\scriptsize
+\setlength{\tabcolsep}{2.2pt}
+\begin{tabular}{@{}llccc@{}}
+\toprule
+\multicolumn{2}{@{}l}{Pre-specified rule} & 2021--2023 [95\% CI] & 2007--12 & 2005--06\\
+\midrule
+P1 & $g$(prod.) $-$ $g$(rank blend) $>0$ & 0.053 [.040, .066] \checkmark & .042 & .031\\
+P2 & $g$(PCC) $-$ $g$(rank blend) $>0$ & 0.044 [.032, .055] \checkmark & .034 & .023\\
+P3 & $g$(prod.) $-$ $g$(PCC) $>0$ & 0.009 [.005, .013] \checkmark & .008 & .008\\
+S1 & rank-3 $-$ prod., dyads $>0$ & 0.089 [.062, .116] \checkmark & .030 & .028\\
+S2 & prod. $-$ Ham., sym., CI $\ni0$ & $-0.019$ [$-.048$, .010] \checkmark & $-.001$ & $-.008$\\
+S3 & prod. $-$ min. $>0$ & 0.118 [.079, .157] \checkmark & .148 & .145\\
+\midrule
+\multicolumn{2}{@{}l}{Worst-case regret $g$: rank blend} & 0.036 & .000 & .003\\
+\multicolumn{2}{@{}l}{\phantom{Worst-case regret $g$:} PCC / product} & 0.080 / 0.089 & .034/.042 & .026/.034\\
+\midrule
+\multicolumn{5}{@{}l}{\emph{Per design (descriptive)}}\\
+Dyad & rank blend $-$ prod. & 0.053 [.040, .066] & .042 & .034\\
+ & rank blend $-$ PCC & 0.044 [.032, .055] & .034 & .026\\
+ & PCC $-$ prod. & 0.009 [.005, .013] & .008 & .008\\
+Type & rank blend $-$ prod. & 0.011 [$-.034$, .055] & .007 & $-.003$\\
+ & rank blend $-$ PCC & 0.026 [$-.026$, .078] & .012 & .003\\
+ & PCC $-$ prod. & $-0.015$ [$-.049$, .019] & $-.005$ & $-.006$\\
+\bottomrule
+\end{tabular}
+\par\smallskip\parbox{\columnwidth}{\scriptsize \checkmark: rule met. $g$: worst-case regret over the single-dyad and type-block designs, against the best of six methods (PCC, rank blend, product, Katz, logit soft-impute, rank-3 completion). Settings fixed on 2013--2018 before download: PCC $\lambda=0.003$, $\gamma=0.5$; rank blend $w=0.5$; per-block choices made without the evaluated block. JRR over $45+15$ strata. Levels: Supplementary Table S29. The 2007--2012 and 2005--2006 columns are not tests of P1--P3, whose settings were chosen after those cycles were seen. In 2021--2023 the worst case of the rank blend, PCC and the product lay in the single-dyad design, so P1--P3 equal the single-dyad differences. $g$ uses unrounded $\rho$ ($\pm0.001$ against printed levels); with PCC run to 3,000 iterations P1--P3 were 0.053, 0.042, 0.011 (Supplementary Table S27). $g$ is a maximum; its JRR interval is rough, the more so near 0, where the rank blend's $g$ lies in 2007--2012. Plan: \texttt{confirmatory/PLAN\_2021.md}.}
+\end{table}
+
+\emph{Larger graphs and sensitivity.} In simulated graphs of 48 and 96 concepts the minimum was below the product and Hamacher in every condition and no family won everywhere; the single-dyad results held under every alternative construction and subgroup (Supplementary Tables S20, S21).
+
+\section{Discussion}
+\subsection{Principal Findings}
+Completion ranked missing relations better than composing paths when gaps were scattered and each concept kept several relations (S1 met in 2021--2023, not in the small 2005--2006 test). When whole relation types were missing, the product's best path led rank-$k$ completion clearly but logit soft-impute only by intervals reaching zero (0.072 and 0.086). With one measured relation per concept, or a quarter of the edges, no method was reliably better.
+
+On RQ3, a plain rank average of the two families had a smaller worst case over the two patterns than the product path and PCC in the pre-specified test, as in the two cycles inspected before, but the lead came from scattered gaps; with whole types withheld, showing equivalence with the product would need samples about five times as large. PCC is a negative result: its tuned nuclear-norm penalty was so small that it stayed within 0.01 of the product path, it was below the product with whole types withheld in every cycle, and its lead under source-dependent gaps did not recur.
+
+\subsection{Why the Missingness Pattern Decides}
+The two families fail in opposite designs: in all three target cycles logit soft-impute and rank-3 completion had their larger regret with whole types withheld, and the product, Katz and PCC with single dyads (2005--2006 levels: Supplementary Table S30). Completion theory anticipates half of this. Recovery guarantees need observed cells spread over every row and column [34], [35]; when a type block is withheld, the rows of its source type are observed only against other target types, and the factors must transfer across blocks, which rank-3 completion did poorly (0.420, and $-0.65$ on lifestyle--health pairs; Supplementary Table S8). Soft-impute shrinks unobserved cells toward the overall mean instead, which probably explains why it kept the order within a block better than rank-3 completion did (0.639). A composed path needs no such transfer: \eqref{eq:cancel} makes max-product a local multiplicative factorization of the edges around the pair, which is why rank-1 completion within each block tracked the product (0.879). When gaps are scattered, completion pools information from every observed cell, and the path, which uses only the strongest route, wastes it. The minimax rule covers only the regimes it is given: the rank blend inherits soft-impute's weakness when whole types are missing for some concept pairs, PCC its weakness for a concept with one measured relation, and every method that treats an unrecorded edge as unobserved fails on a graph thinned to its strongest edges.
+
+The t-norm comparison carries a caveat beyond this graph. Whenever direction is a prevalence rescaling of a symmetric relation, max-product composition passes the rescaling through (Proposition~1) and other t-norms distort it, so a directed comparison favours the product for reasons unrelated to composition. Composing on the symmetric relation and re-directing afterwards left accuracy unchanged (0.879 against 0.878) and frees the choice of t-norm; there product and Hamacher did not differ detectably in any target cycle, equivalence within $\pm0.03$ was shown only on 2007--2012, and in 2021--2023 the sign favoured Hamacher. The firmest practical conclusion is negative: the max--min rule common in clinical fuzzy systems was worse than the product in both pre-specified tests and in every exploratory design except where all rules converged or nearly so (Supplementary Table S16).
+
+\begin{table}[!t]
+\caption{Decision Guide for Filling Missing Relations in a Graded Health Knowledge Graph}\label{tab:guide}
+\centering\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.27\columnwidth}>{\raggedright\arraybackslash}p{0.25\columnwidth}>{\raggedright\arraybackslash}p{0.30\columnwidth}>{\raggedright\arraybackslash}p{0.11\columnwidth}@{}}
+\toprule
+Situation & Estimator & Evidence in this graph & Status\\
+\midrule
+Pattern unknown & Rank blend of product path and logit soft-impute ($w=0.5$) & Worst case over two patterns 0.036 vs 0.089 (product), 0.080 (PCC) & Pre-spec.\ (P1, P2)\\
+Gaps scattered, several relations per concept & Logit soft-impute or rank blend & Blend $-$ product 0.053 [0.040, 0.066]; rank-3 $-$ product 0.089 & Pre-spec.\ (P1, S1)\\
+Whole relation types never measured & Product path or Katz within type & Within-type $\rho$ 0.711 vs 0.420 (rank-3); blend $-$ product 0.011 [$-0.034$, 0.055] & Explor.\\
+New concept, one measured relation & Katz or product path & $\rho$ 0.630, 0.592 vs 0.389 (soft-impute) & Explor.\\
+Only strong edges recorded & Read absences as weak; product path & 0.613 vs 0.557 (Katz, rank-3) & Explor.\\
+Choice of composition operator & Product or Hamacher on symmetric relation, then re-direct; not max--min & Product $-$ minimum 0.118 to 0.148 in every cycle & Pre-spec.\ (H3, S3)\\
+\bottomrule
+\end{tabular}
+\par\smallskip\parbox{\columnwidth}{\scriptsize Values: Spearman $\rho$ or regret from Tables~\ref{tab:regimes} and~\ref{tab:prespec} and Fig.~\ref{fig:miss}. Pre-spec.: tested under a pre-specified rule; Explor.: exploratory, resting on development or post hoc evidence; it needs confirmation in other graphs.}
+\end{table}
+
+\subsection{Use in Clinical Decision Support}
+Table~\ref{tab:guide} turns these results into choices a builder can make from what is known about the sources. If each source measured some concept types and not others, the gaps are structured and a path rule should fill them; otherwise the rank blend is the safer default, an advantage shown only for scattered gaps. Outside the two selection regimes any ranking is descriptive: the raw blend, smallest over the 11 regimes of 2007--2012 (0.052), was named after that result, and over nine regimes in 2021--2023 the three blends and the product lay within 0.016 of each other, with the order of the blends reversed (Supplementary Tables S25, S29). The rank blend returns ranks within one mask, not relation values; a system that thresholds, composes or displays relation strengths needs values, which the relation-scale blend provides. In a symptom checker, the illustrative query is the kind of question these choices serve: which modifiable correlate to ask about next for a reported symptom. The product path answered it as well as the measured relation for eight of nine symptoms, and max--min for one. The audit is cheap (Supplementary Table S22). The query ranks co-occurrence, not treatment effects; whether an audited graph improves decisions needs a prospective evaluation.
+
+\subsection{Limitations}
+\emph{Scale and sources.} The audit measures how well a method reconstructs one cell of a population relation from the others, not a relation measured with another instrument. The graph has 24 concepts from one survey; thinning and simulated sources and graphs approach, but do not reproduce, a sparse multi-source graph such as one built from electronic health records. \emph{Inference.} Analyses outside the pre-specified rules are exploratory. RQ3 was designed after the results on 2007--2012 and 2005--2006 were known, so only the 2021--2023 test bears on it independently, and that plan was itself written after the blend's lead on 2007--2012 had been seen. PCC settings and blend weights are not re-chosen inside JRR replicates, so their intervals ignore selection variability; the grid, the blends, the two selection regimes and the 11 regimes were our choices. The 2005--2006 test is small (H1 power about 0.37 at 0.03), its equivalence margins came after it (Supplementary Table S24), and neither plan was deposited with a third party before its download. In 2021--2023 the PHQ-9 was self-administered and three correlate items changed, so some of the cross-cycle difference reflects measurement. \emph{Computation.} A PCC iteration costs $O(n^3)$; larger graphs need blockwise best paths and randomized SVDs, which we have not tested. \emph{Direction.} The prevalence-odds account is exact only for binary concepts with common denominators; on graded concepts we report its error rather than prove it, and re-direction needs prevalence odds that a multi-source graph may lack. Relations are cross-sectional; age--sex standardization did not change the conclusions. \emph{Membership functions.} One clinical psychologist (V.A.P.T., an author, trained in child and adolescent clinical psychology) reviewed them and revised five after seeing early results; the initial functions gave the same conclusions. \emph{Overlap.} A separate NHANES PHQ-9 prescreening study by the first author shares only the public data files; its question and methods differ.
+
+\section{Conclusion}
+In a graded graph of depressive symptoms built from NHANES, completion ranked measured relations better than path composition when gaps were scattered, and nothing beat the product path within a type when whole types were missing. A rank blend of the two, tuned without knowing the pattern, had the smallest worst-case loss over both patterns in a pre-specified test, a lead that came from scattered gaps; path-consistent completion added nearly nothing to the product path. No method stayed within 0.03 of the best in all 11 regimes, so a clinical knowledge graph should record how each relation was measured, and that record should inform the choice of estimator. On symmetric relations the product and Hamacher did not differ detectably and the minimum did worse.
+
+\section*{Conflict of Interest}
+The authors declare no competing interests.
+
+\section*{Author Contributions}
+T.H.B.: conceptualization, methodology, software, formal analysis, writing. V.A.P.T.: clinical review of the membership functions, clinical interpretation, review and editing. Both authors approved the final manuscript.
+
+\section*{Data and Code Availability}
+NHANES files are public and are fetched, with checksums, by \texttt{download\_nhanes.py}. Code, seeds, derived relations, review and search records, plans, results and the source of this manuscript are at \url{https://github.com/Bangth2026/fuzzy-tnorm-nhanes} (MIT license), version 2.4.0, archived on Zenodo [57] (all versions: 10.5281/zenodo.23790456; first public release, v1.0.0: 10.5281/zenodo.23790457). Version 2.4.0 adds the manuscript source; code and results are those of v2.3.4 (10.5281/zenodo.24458052). The supplement filed here holds Tables S8, S24, S25 and S29--S31; the record holds all supplementary items, and \texttt{run\_all.sh} reproduces every number.
+
+\section*{Use of Generative AI}
+The authors used Claude (Anthropic) to help structure the manuscript, edit its language and write analysis code; such code was checked against independent implementations and every number against its result file. The authors take full responsibility for the content.
+
+\begin{thebibliography}{57}\footnotesize
+\bibitem{b1} D. S. Himmelstein \emph{et al.}, ``Systematic integration of biomedical knowledge prioritizes drugs for repurposing,'' \emph{eLife}, vol. 6, p. e26726, 2017.
+\bibitem{b2} P. Chandak, K. Huang, and M. Zitnik, ``Building a knowledge graph to enable precision medicine,'' \emph{Sci. Data}, vol. 10, p. 67, 2023.
+\bibitem{b3} Z. Huang, J. Yang, F. van Harmelen, and Q. Hu, ``Constructing disease-centric knowledge graphs: A case study for depression (short version),'' in \emph{Proc. Conf. Artif. Intell. Med. (AIME)}, ser. LNCS, vol. 10259. Springer, 2017, pp. 48--52.
+\bibitem{b4} M. Rotmensch, Y. Halpern, A. Tlimat, S. Horng, and D. Sontag, ``Learning a health knowledge graph from electronic medical records,'' \emph{Sci. Rep.}, vol. 7, p. 5994, 2017, doi: 10.1038/s41598-017-05778-z.
+\bibitem{b5} D. Borsboom and A. O. J. Cramer, ``Network analysis: An integrative approach to the structure of psychopathology,'' \emph{Annu. Rev. Clin. Psychol.}, vol. 9, pp. 91--121, 2013.
+\bibitem{b6} S. Epskamp, D. Borsboom, and E. I. Fried, ``Estimating psychological networks and their accuracy: A tutorial paper,'' \emph{Behav. Res. Methods}, vol. 50, no. 1, pp. 195--212, 2018.
+\bibitem{b7} D. G. Altman and P. Royston, ``The cost of dichotomising continuous variables,'' \emph{BMJ}, vol. 332, no. 7549, p. 1080, 2006.
+\bibitem{b8} P. Royston, D. G. Altman, and W. Sauerbrei, ``Dichotomizing continuous predictors in multiple regression: A bad idea,'' \emph{Stat. Med.}, vol. 25, no. 1, pp. 127--141, 2006.
+\bibitem{b9} L. A. Zadeh, ``Fuzzy sets,'' \emph{Inf. Control}, vol. 8, no. 3, pp. 338--353, 1965.
+\bibitem{b10} L. A. Zadeh, ``Similarity relations and fuzzy orderings,'' \emph{Inf. Sci.}, vol. 3, no. 2, pp. 177--200, 1971.
+\bibitem{b11} E. P. Klement, R. Mesiar, and E. Pap, \emph{Triangular Norms}. Dordrecht, The Netherlands: Kluwer, 2000.
+\bibitem{b12} E. Sanchez, ``Inverses of fuzzy relations. Application to possibility distributions and medical diagnosis,'' \emph{Fuzzy Sets Syst.}, vol. 2, no. 1, pp. 75--86, 1979.
+\bibitem{b13} H. V. Pham, C. K. Long, P. H. Khanh, and H. Q. Trung, ``A fuzzy knowledge graph pairs-based application for classification in decision making: Case study of preeclampsia signs,'' \emph{Information}, vol. 14, no. 2, p. 104, 2023.
+\bibitem{b14} I. D. Apostolopoulos, N. I. Papandrianos, N. D. Papathanasiou, and E. I. Papageorgiou, ``Fuzzy cognitive map applications in medicine over the last two decades: A review study,'' \emph{Bioengineering}, vol. 11, no. 2, p. 139, 2024.
+\bibitem{b15} E. Arakelyan, D. Daza, P. Minervini, and M. Cochez, ``Complex query answering with neural link predictors,'' in \emph{Proc. ICLR}, 2021.
+\bibitem{b16} E. Arakelyan, P. Minervini, D. Daza, M. Cochez, and I. Augenstein, ``Adapting neural link predictors for data-efficient complex query answering,'' in \emph{Proc. NeurIPS}, vol. 36, 2023.
+\bibitem{b17} E. van Krieken, E. Acar, and F. van Harmelen, ``Analyzing differentiable fuzzy logic operators,'' \emph{Artif. Intell.}, vol. 302, p. 103602, 2022.
+\bibitem{b18} X. Chen, M. Chen, W. Shi, Y. Sun, and C. Zaniolo, ``Embedding uncertain knowledge graphs,'' in \emph{Proc. AAAI Conf. Artif. Intell.}, vol. 33, 2019, pp. 3363--3370.
+\bibitem{b19} S. H. Bach, M. Broecheler, B. Huang, and L. Getoor, ``Hinge-loss Markov random fields and probabilistic soft logic,'' \emph{J. Mach. Learn. Res.}, vol. 18, no. 109, pp. 1--67, 2017.
+\bibitem{b20} J. Drewniak and K. Kula, ``Generalized compositions of fuzzy relations,'' \emph{Int. J. Uncertainty Fuzziness Knowl.-Based Syst.}, vol. 10, pp. 149--163, 2002.
+\bibitem{b21} A. K. Tsadiras, ``Comparing the inference capabilities of binary, trivalent and sigmoid fuzzy cognitive maps,'' \emph{Inf. Sci.}, vol. 178, no. 20, pp. 3880--3894, 2008.
+\bibitem{b22} R. Mazumder, T. Hastie, and R. Tibshirani, ``Spectral regularization algorithms for learning large incomplete matrices,'' \emph{J. Mach. Learn. Res.}, vol. 11, pp. 2287--2322, 2010.
+\bibitem{b23} B. Yang, W. Yih, X. He, J. Gao, and L. Deng, ``Embedding entities and relations for learning and inference in knowledge bases,'' in \emph{Proc. ICLR}, 2015.
+\bibitem{b24} T. Trouillon, J. Welbl, S. Riedel, \'E. Gaussier, and G. Bouchard, ``Complex embeddings for simple link prediction,'' in \emph{Proc. ICML}, 2016, pp. 2071--2080.
+\bibitem{b25} Y. Lan, S. He, K. Liu, X. Zeng, S. Liu, and J. Zhao, ``Path-based knowledge reasoning with textual semantic information for medical knowledge graph completion,'' \emph{BMC Med. Inform. Decis. Mak.}, vol. 21, suppl. 9, p. 335, 2021, doi: 10.1186/s12911-021-01622-7.
+\bibitem{b26} N. Lao, T. Mitchell, and W. W. Cohen, ``Random walk inference and learning in a large scale knowledge base,'' in \emph{Proc. EMNLP}, 2011, pp. 529--539.
+\bibitem{b27} M. Zhang and Y. Chen, ``Link prediction based on graph neural networks,'' in \emph{Proc. NeurIPS}, 2018, pp. 5165--5175.
+\bibitem{b28} T. Rockt\"aschel, S. Singh, and S. Riedel, ``Injecting logical background knowledge into embeddings for relation extraction,'' in \emph{Proc. NAACL-HLT}, 2015, pp. 1119--1129, doi: 10.3115/v1/N15-1118.
+\bibitem{b29} S. Guo, Q. Wang, L. Wang, B. Wang, and L. Guo, ``Knowledge graph embedding with iterative guidance from soft rules,'' in \emph{Proc. AAAI Conf. Artif. Intell.}, 2018.
+\bibitem{b30} Y. Lin, Z. Liu, H. Luan, M. Sun, S. Rao, and S. Liu, ``Modeling relation paths for representation learning of knowledge bases,'' in \emph{Proc. EMNLP}, 2015, pp. 705--714, doi: 10.18653/v1/D15-1082.
+\bibitem{b31} S. Alonso, F. Chiclana, F. Herrera, E. Herrera-Viedma, J. Alcal\'a-Fdez, and C. Porcel, ``A consistency-based procedure to estimate missing pairwise preference values,'' \emph{Int. J. Intell. Syst.}, vol. 23, no. 2, pp. 155--175, 2008, doi: 10.1002/int.20262.
+\bibitem{b32} E. Herrera-Viedma, S. Alonso, F. Chiclana, and F. Herrera, ``A consensus model for group decision making with incomplete fuzzy preference relations,'' \emph{IEEE Trans. Fuzzy Syst.}, vol. 15, no. 5, pp. 863--877, 2007.
+\bibitem{b33} L. Garmendia, A. Salvador, and J. Montero, ``Computing a T-transitive lower approximation or opening of a proximity relation,'' \emph{Fuzzy Sets Syst.}, vol. 160, no. 14, pp. 2097--2105, 2009, doi: 10.1016/j.fss.2009.01.015.
+\bibitem{b34} E. J. Cand\`es and B. Recht, ``Exact matrix completion via convex optimization,'' \emph{Found. Comput. Math.}, vol. 9, no. 6, pp. 717--772, 2009, doi: 10.1007/s10208-009-9045-5.
+\bibitem{b35} S. Negahban and M. J. Wainwright, ``Restricted strong convexity and weighted matrix completion: Optimal bounds with noise,'' \emph{J. Mach. Learn. Res.}, vol. 13, pp. 1665--1697, 2012.
+\bibitem{b36} D. B. Rubin, ``Inference and missing data,'' \emph{Biometrika}, vol. 63, no. 3, pp. 581--592, 1976.
+\bibitem{b37} National Center for Health Statistics, ``NHANES survey methods and analytic guidelines,'' Centers for Disease Control and Prevention. [Online]. Available: \url{https://wwwn.cdc.gov/nchs/nhanes/analyticguidelines.aspx}, accessed: Oct. 29, 2026.
+\bibitem{b38} National Center for Health Statistics, ``NHANES mental health---depression screener (DPQ) data documentation, cycles 2007--2008 to 2017--2018,'' Centers for Disease Control and Prevention. [Online]. Available: \url{https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/DPQ_J.htm}, accessed: Oct. 29, 2026.
+\bibitem{b39} K. Kroenke, R. L. Spitzer, and J. B. W. Williams, ``The PHQ-9: Validity of a brief depression severity measure,'' \emph{J. Gen. Intern. Med.}, vol. 16, no. 9, pp. 606--613, 2001.
+\bibitem{b40} C. L. Ogden \emph{et al.}, ``Prevalence of obesity among adults, by household income and education---United States, 2011--2014,'' \emph{MMWR Morb. Mortal. Wkly. Rep.}, vol. 66, no. 50, pp. 1369--1373, 2017.
+\bibitem{b41} National Institute on Alcohol Abuse and Alcoholism, ``Drink sizes and drinking levels (patient education sheet),'' National Institutes of Health. [Online]. Available: \url{https://pubs.niaaa.nih.gov/sites/default/files/patient-education-drink-sizes-and-drinking-levels.pdf}, accessed: Oct. 29, 2026.
+\bibitem{b42} World Health Organization, ``Obesity: Preventing and managing the global epidemic. Report of a WHO consultation,'' WHO, Geneva, Switzerland, WHO Tech. Rep. Ser. 894, 2000.
+\bibitem{b43} K. M. Scott \emph{et al.}, ``Gender and the relationship between marital status and first onset of mood, anxiety and substance use disorders,'' \emph{Psychol. Med.}, vol. 40, no. 9, pp. 1495--1505, 2010.
+\bibitem{b44} R. J. Taylor, D. H. Chae, L. M. Chatters, K. D. Lincoln, and E. Brown, ``DSM-IV twelve month and lifetime major depressive disorder and romantic relationships among African Americans,'' \emph{J. Affect. Disord.}, vol. 142, no. 1--3, pp. 339--342, 2012.
+\bibitem{b45} J. E. Fardell, C. M. Irwin, J. L. Vardy, and M. L. Bell, ``Anxiety, depression, and concentration in cancer survivors: National Health and Nutrition Examination Survey results,'' \emph{Support. Care Cancer}, vol. 31, no. 5, p. 272, 2023.
+\bibitem{b46} National Center for Health Statistics, ``NCHS ethics review board approval,'' Centers for Disease Control and Prevention. [Online]. Available: \url{https://www.cdc.gov/nchs/nhanes/about/erb.html}, accessed: Oct. 29, 2026.
+\bibitem{b47} B. Kosko, ``Fuzziness vs. probability,'' \emph{Int. J. Gen. Syst.}, vol. 17, no. 2--3, pp. 211--240, 1990.
+\bibitem{b48} F. Berzal, I. Blanco, D. S\'anchez, and M. A. Vila, ``Measuring the accuracy and interest of association rules: A new framework,'' \emph{Intell. Data Anal.}, vol. 6, no. 3, pp. 221--235, 2002.
+\bibitem{b49} M. Delgado, N. Mar\'in, D. S\'anchez, and M. A. Vila, ``Fuzzy association rules: General model and applications,'' \emph{IEEE Trans. Fuzzy Syst.}, vol. 11, no. 2, pp. 214--225, 2003.
+\bibitem{b50} J. Loevinger, ``A systematic approach to the construction and evaluation of tests of ability,'' \emph{Psychol. Monogr.}, vol. 61, no. 4, pp. i--49, 1947.
+\bibitem{b51} B. Karrer and M. E. J. Newman, ``Stochastic blockmodels and community structure in networks,'' \emph{Phys. Rev. E}, vol. 83, no. 1, p. 016107, 2011.
+\bibitem{b52} N. Rao, H.-F. Yu, P. Ravikumar, and I. S. Dhillon, ``Collaborative filtering with graph information: Consistency and scalable methods,'' in \emph{Proc. NeurIPS}, vol. 28, 2015.
+\bibitem{b53} L. J. Savage, ``The theory of statistical decision,'' \emph{J. Amer. Statist. Assoc.}, vol. 46, no. 253, pp. 55--67, 1951.
+\bibitem{b54} J. N. K. Rao and C. F. J. Wu, ``Resampling inference with complex survey data,'' \emph{J. Amer. Statist. Assoc.}, vol. 83, no. 401, pp. 231--241, 1988.
+\bibitem{b55} D. J. Schuirmann, ``A comparison of the two one-sided tests procedure and the power approach for assessing the equivalence of average bioavailability,'' \emph{J. Pharmacokinet. Biopharm.}, vol. 15, no. 6, pp. 657--680, 1987.
+\bibitem{b56} D. Lakens, ``Equivalence tests: A practical primer for t tests, correlations, and meta-analyses,'' \emph{Soc. Psychol. Personal. Sci.}, vol. 8, no. 4, pp. 355--362, 2017.
+\bibitem{b57} H. B. Truong and V. A. Phan Thi, ``fuzzy-tnorm-nhanes: Code, derived results and manuscript source, version 2.4.0,'' Zenodo [software and dataset], 2026, doi: 10.5281/zenodo.23790456 (concept record; resolves to the latest version).
+\end{thebibliography}
+\end{document}
