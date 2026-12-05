@@ -1,0 +1,201 @@
+\documentclass[journal]{IEEEtran}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\renewcommand{\thefigure}{S\arabic{figure}}
+\usepackage{booktabs}
+\usepackage{algorithm}
+\usepackage[noend]{algpseudocode}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+\usepackage{microtype}
+\renewcommand{\thetable}{S\arabic{table}}
+\renewcommand{\thealgorithm}{S\arabic{algorithm}}
+\algrenewcommand\algorithmiccomment[1]{\hfill$\triangleright$ #1}
+\makeatletter
+\renewcommand{\@IEEEsectpunct}{.\ \,}
+\makeatother
+
+
+\begin{document}
+\title{Supplementary Material (Core Tables) for ``Filling Missing Relations in a Graded Health Knowledge Graph of Depressive Symptoms: Path Composition, Matrix Completion, and a Pre-Specified Test of Hedging''}
+\author{Truong~Hai~Bang$^{a,*}$ and~Van~An~Phan~Thi$^{b}$%
+\thanks{$^{a}$Faculty of Engineering and Computer Science, Saigon International University, 8C Tong Huu Dinh Street, An Khanh Ward, Ho Chi Minh City, Vietnam. $^{b}$VNU University of Education, Vietnam National University, Hanoi, G7 Building, No.~144 Xuan Thuy Street, Cau Giay District, Hanoi, Vietnam (e-mail: phanthivanantlls@gmail.com). $^{*}$Corresponding author: Truong Hai Bang (e-mail: truonghaibang@siu.edu.vn; telephone: +84~918~264~026).}}
+\markboth{IEEE Journal of Biomedical and Health Informatics, Supplementary Material}{}
+\maketitle
+This file contains the supplementary tables that support the pre-specified tests and the hedging results of the main text (Tables S8, S24, S25 and S29--S31) and the methods notes those tables need. Every table keeps the number cited in the main text. The complete supplementary material (Supplementary Methods, Algorithms S1--S3, Tables S1--S31 and Fig.~S1) is archived with the code and results \cite{zen} and is identical in content to the tables reproduced here.
+
+\section*{Methods Notes}
+
+\emph{First public release and pre-specified test.} The first public release of the code (tag v1.0.0, 30 October 2026; Zenodo 10.5281/zenodo.23790457) compared the five t-norms with a strength-product and a block-mean baseline; completion, link-prediction indices and embeddings were added later. The pre-specified plan (\texttt{confirmatory/PLAN.md}) was added by commit \texttt{0ba672c} at 06:49:47 UTC on 16 November 2026. The commit that adds cycle D to \texttt{download\_nhanes.py}, the checksums of the 2005--2006 files in \texttt{raw/MANIFEST.md5}, \texttt{confirmatory/run\_2005.py} and the 2005--2006 results is \texttt{a372f21}, at 08:16:32 UTC on the same day. No separate time stamp of the download exists, and git commit times are set by the committer; the order therefore rests on the repository history. The 2005--2006 cycle has 15 strata; the JRR used $45+15$ replicates. Results are in Table~S30. The post-pre-specification equivalence tests (Table~S24) were added in v1.8.0 (commit \texttt{ca60d43}, 08:54:59 UTC). The plan contained no power calculation and did not name the soft-impute scale for H4; \texttt{run\_2005.py} used the raw scale. Table~S14 gives, for each rule, the probability that it is met when the true difference is 0, 0.03 or 0.05, from the 2005--2006 JRR standard errors (normal approximation: $\Phi(\Delta/SE-1.96)$ for a directional rule; $\Phi(1.96-\Delta/SE)-\Phi(-1.96-\Delta/SE)$ for a rule met when the 95\% interval contains 0). With the logit scale, chosen by cross-validation on the other blocks in all 10 blocks, product $-$ soft-impute in the pre-specified block design was 0.086 [$-0.002$, 0.174] (raw scale, as pre-specified: 0.143 [0.073, 0.213]); this secondary analysis was added in v1.9.0 and is exploratory.
+
+\emph{Pre-specified test on NHANES 2021--2023 (Table~S29).} The plan (\texttt{confirmatory/PLAN\_2021.md}) and the code that maps cycle L (\texttt{nhanes\_l.py}) were committed in \texttt{372dfee}; GitHub's repository activity log records the push of that commit, which created the branch carrying it, at 06:13:17 UTC on 22 November 2026, and the 13 cycle-L files were then fetched by \texttt{download\_nhanes.py L} (our own log: 06:13:20--06:13:32 UTC); their checksums are appended to \texttt{raw/MANIFEST.md5} in the commit that adds the results. Before the plan only the public codebooks were read. Mapping: marital status from \texttt{DMDMARTZ} (married or living with partner 0, widowed/divorced/separated 1, never married 0.5); self-rated health from \texttt{HUQ010}, because \texttt{HSQ\_L} holds no general-health item; inactivity 0 if any vigorous leisure-time activity (\texttt{PAD810Q} $>0$), 0.5 if only moderate (\texttt{PAD790Q} $>0$), 1 otherwise, with codes 7777 and 9999 missing. Every other concept used the \texttt{clean2.py} definitions without change. The PHQ-9 was self-administered by audio computer-assisted interview in this cycle. One change was made to the analysis code after the plan was committed and before any cycle-L result was computed: the raw-scale blend used in the JRR part was set to $\lambda=0.03$, the value used when its weight was chosen, instead of PCC's $\lambda$; the primary hypotheses do not involve it. No deviation from the plan occurred in the primary and secondary analyses.
+
+\emph{Blends and the extended regime comparison (Tables~S25--S26).} The rank blend averages the ranks, within the cells withheld by one mask, of the product's best path and of logit soft-impute; the relation-scale blend averages the two predictions; the raw blend averages the ranks of the product and of raw-scale soft-impute at $\lambda=0.03$ (PCC with $\gamma=0$). The weight $w\in\{0,0.1,\dots,1\}$ is chosen by the minimax rule on random-dyad and type-block folds of 2013--2018: 0.5, 0.8 and 0.6; without the evaluated block, the rank-blend weight ranged from 0.4 to 0.8. In the development regimes, every method is computed inside each fold with the fold cells (and, for the per-block choices, the evaluated block) unobserved; soft-impute re-chooses its penalty inside each fold. The target regimes use the masks and seeds of the main analyses: 20 repetitions for random 25\% and 50\% of dyads (seeds $5000+r+100f$), five repetitions of cold start with anchors as in the main cold-start analysis, the two simulated-source designs, 20 repetitions of random thinning and the two strength-thinning levels. Methods that complete the matrix treat unrecorded relations as unobserved in every regime.
+
+\emph{Equivalence tests (Table~S24).} For a difference $d$ with JRR standard error $SE$, the two one-sided tests reject $|d|\ge\delta$ when the 90\% interval $d\pm1.645\,SE$ lies inside $(-\delta,\delta)$; the $p$-value is $\max\{\Phi(-(d+\delta)/SE),\Phi(-(\delta-d)/SE)\}$. For the pre-specified cycle $SE$ is recovered from the reported 95\% interval. The margins $\delta=0.03$ and $0.05$ were set after the pre-specified test was run. The margin 0.03 is of the order of the change in one method's $\rho$ when only the target sample changes: across the cross-period, split-half and swapped designs of main Table~I a method's $\rho$ moved by 0.009 (product) to 0.023 (Hamacher), and on symmetric relations (Table~S11) by up to 0.037.
+\setcounter{table}{7}\begin{table}[!t]
+\caption{Whole Relation Types Withheld: Spearman $\rho$ on the Withheld Pairs}
+
+\centering
+\scriptsize
+\setlength{\tabcolsep}{1.6pt}
+\begin{tabular}{@{}l r c c c c c c c@{}}
+\toprule
+Block & $n$ & Prod. & Ham. & Min & R3 & SI & CplEx & Katz\\
+\midrule
+Sym--Sym & 72 & 0.88 & 0.91 & 0.73 & 0.90 & 0.71 & 0.80 & 0.92\\
+Sym--SES & 72 & 0.81 & 0.81 & 0.79 & 0.40 & 0.60 & 0.56 & 0.89\\
+Sym--Life & 90 & 0.78 & 0.68 & 0.59 & 0.44 & 0.60 & 0.52 & 0.77\\
+Sym--Hlth & 108 & 0.87 & 0.77 & 0.72 & 0.57 & 0.54 & 0.63 & 0.89\\
+SES--SES & 12 & 0.85 & 0.72 & 0.46 & 0.82 & 0.80 & 0.83 & 0.36\\
+SES--Life & 40 & 0.16 & 0.00 & $-0.05$ & 0.65 & 0.61 & 0.75 & 0.36\\
+SES--Hlth & 48 & 0.72 & 0.53 & 0.43 & 0.09 & 0.68 & 0.76 & 0.76\\
+Life--Life & 20 & 0.48 & 0.48 & 0.36 & 0.68 & 0.85 & 0.77 & 0.47\\
+Life--Hlth & 60 & 0.35 & 0.28 & 0.19 & $-0.65$ & 0.69 & 0.54 & 0.21\\
+Hlth--Hlth & 30 & 0.81 & 0.75 & 0.64 & 0.73 & 0.71 & 0.83 & 0.66\\
+\midrule
+Weighted mean & 552 & 0.71 & 0.64 & 0.55 & 0.42 & 0.64 & 0.66 & 0.71\\
+Pooled $\rho$ & 552 & 0.68 & 0.52 & 0.28 & 0.36 & 0.42 & 0.51 & 0.73\\
+\multicolumn{3}{@{}l}{Prod.\ $-$ method (weighted)} & .075 & & .291 & .072 & & $-$.000\\
+\multicolumn{3}{@{}l}{\quad JRR 95\% CI, lower} & .044 & & $-$.141$^{\ast}$ & $-$.005 & & $-$.026\\
+\multicolumn{3}{@{}l}{\quad JRR 95\% CI, upper} & .106 & & .723$^{\ast}$ & .149 & & .025\\
+\multicolumn{3}{@{}l}{Blocks with Prod.\ better} & 7 & 10 & 7 & 7 & 5 & 5\\
+\bottomrule
+\end{tabular}
+
+\smallskip
+\parbox{\columnwidth}{\footnotesize Each of the 10 blocks is an unordered pair of types; both directions are withheld together. Sym: symptom; SES: socioeconomic; Life: lifestyle; Hlth: health; R3: rank-3 completion; SI: soft-impute with penalty and scale chosen by dyad CV on the other blocks (the logit scale in every block; re-chosen in every JRR replicate); CplEx: ComplEx, dimension and penalty by CV on the other blocks. Weighted mean: primary estimand (within-block order); pooled $\rho$: over all 552 predictions, each made when its block is withheld (level across blocks). Blocks with 12 and 20 pairs have wide intervals. R3 uses rank 3 in every JRR replicate. $^{\ast}$Normal-approximation interval, descriptive only: two of the 90 replicates, in which R3 on Life--Hlth reached $\rho$ 0.76 and 0.73, give 98\% of the sum of squares; the other 88 replicate differences lie between 0.279 and 0.302 (Supplementary Fig.~S1).}
+\end{table}
+\setcounter{table}{23}\begin{table}[!t]
+\caption{Two One-Sided Tests, Added After the Pre-Specified Test, for Differences Reported as Not Detected (90\% JRR Intervals)}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\resizebox{\columnwidth}{!}{\begin{tabular}{@{}l c c c c@{}}
+\toprule
+Comparison & $d$ (SE) & 90\% interval & $p_{0.03}$ & $p_{0.05}$\\
+\midrule
+\multicolumn{5}{@{}l}{\emph{Exploratory (2013--2018 predicts 2007--2012)}}\\
+Sym.: product $-$ Hamacher & $-0.001$ (0.011) & [$-0.019$, 0.017] & 0.005 & $<0.001$\\
+Blocks: product $-$ Katz & $-0.000$ (0.013) & [$-0.022$, 0.021] & 0.012 & $<0.001$\\
+\multicolumn{5}{@{}l}{\emph{Pre-specified cycle (2013--2018 predicts 2005--2006)}}\\
+H2: product $-$ Hamacher & $-0.008$ (0.015) & [$-0.033$, 0.017] & 0.071 & 0.003\\
+H5: product $-$ Katz & 0.001 (0.018) & [$-0.029$, 0.032] & 0.060 & 0.004\\
+H1: rank-3 $-$ product & 0.028 (0.018) & [$-0.002$, 0.059] & 0.46 & 0.12\\
+\multicolumn{5}{@{}l}{\emph{Hedging (PCC: $\lambda=0.003$, $\gamma=0.5$; settings fixed on 2013--2018)}}\\
+2007--12, PCC $-$ product, dyads$^a$ & 0.008 (0.002) & [0.004, 0.011] & $<0.001$ & $<0.001$\\
+2007--12, PCC $-$ product, types & $-0.005$ (0.019) & [$-0.036$, 0.027] & 0.091 & 0.009\\
+2007--12, blend $-$ product, types & 0.007 (0.022) & [$-0.029$, 0.044] & 0.15 & 0.027\\
+2007--12, blend $-$ PCC, types & 0.012 (0.017) & [$-0.016$, 0.040] & 0.14 & 0.012\\
+2005--06, PCC $-$ product, dyads$^a$ & 0.008 (0.003) & [0.003, 0.013] & $<0.001$ & $<0.001$\\
+2005--06, PCC $-$ product, types & $-0.006$ (0.024) & [$-0.046$, 0.035] & 0.16 & 0.034\\
+2021--23, PCC $-$ product, dyads$^a$ & 0.009 (0.002) & [0.006, 0.013] & $<0.001$ & $<0.001$\\
+2021--23, PCC $-$ product, types & $-0.015$ (0.017) & [$-0.044$, 0.013] & 0.20 & 0.022\\
+2021--23, blend $-$ product, types & 0.011 (0.022) & [$-0.026$, 0.048] & 0.19 & 0.040\\
+2021--23, S2: product $-$ Hamacher, sym. & $-0.019$ (0.015) & [$-0.043$, 0.005] & 0.23 & 0.017\\
+\bottomrule
+\end{tabular}}
+
+\smallskip
+\parbox{\columnwidth}{\scriptsize $p_\delta$: TOST $p$ for margin $\pm\delta$; equivalence is concluded when $p_\delta<0.05$. Blocks: pair-weighted mean of within-block $\rho$. Margins were chosen after the 2005--2006 test; none of these tests is part of a pre-specified decision rule except as stated in \texttt{PLAN\_2021.md} (TOST reported for S2 and, if P3 were not met, for P3). $^a$Equal to the difference in worst-case regret over the two selection regimes, product $-$ PCC, because PCC's regret is set by single dyads in all three cycles.}
+\end{table}
+\setcounter{table}{24}\begin{table*}[!t]
+\caption{Every Method Under Every Regime (2013--2018 Predicts 2007--2012): Spearman $\rho$ on the Withheld or Unrecorded Relations, and Worst-Case Regret}
+\centering\scriptsize
+\setlength{\tabcolsep}{2.4pt}
+\begin{tabular}{@{}l c c c c c c c c c c c c c c c c@{}}
+\toprule
+Method & Dyad & Type & R25 & R50 & C1 & C3 & C6 & SrcA & SrcB & Th50 & Th25 & St50 & St25 & W2 & W11 & W13\\
+\midrule
+PCC ($\lambda$ .003, $\gamma$ .5) & .886 & .706 & .834 & .758 & .489 & .725 & .812 & .516 & .488 & .765 & .490 & .610 & $-$.041 & .034 & .141 & .482\\
+PCC ($\lambda$ .03, $\gamma$ 2)$^a$ & .894 & .696 & .839 & .758 & .365 & .704 & .819 & .541 & .451 & .763 & .482 & .600 & .097 & .025 & .265 & .343\\
+PCC, five regimes$^b$ & .882 & .715 & .832 & .756 & .524 & .734 & .808 & .506 & .467 & .762 & .485 & .613 & .060 & .038 & .106 & .380\\
+Rank blend ($w$ .5) & .920 & .718 & .886 & .832 & .586 & .762 & .860 & .415 & .481 & .835 & .542 & .215 & .184 & .000 & .101 & .397\\
+Relation-scale blend (.8) & .912 & .709 & .880 & .831 & .578 & .773 & .859 & .390 & .498 & .836 & .564 & .303 & .337 & .009 & .126 & .310\\
+Raw blend (.6) & .902 & .693 & .872 & .813 & .613 & .742 & .852 & .463 & .482 & .821 & .547 & .395 & .307 & .025 & .052 & .218\\
+Rank blend, five regimes$^b$ & .908 & .743 & .868 & .809 & .569 & .763 & .843 & .488 & .483 & .814 & .523 & .498 & .331 & .012 & .061 & .115\\
+\midrule
+Product & .878 & .711 & .828 & .753 & .592 & .737 & .808 & .495 & .457 & .758 & .458 & .613 & .440 & .042 & .084 & .084\\
+Hamacher & .854 & .636 & .814 & .743 & .568 & .721 & .789 & .277 & .480 & .747 & .486 & .540 & .440 & .082 & .239 & .239\\
+Katz & .770 & .711 & .745 & .695 & .630 & .741 & .767 & .311 & .470 & .690 & .467 & .557 & .408 & .150 & .205 & .205\\
+Soft-impute (logit) & .918 & .639 & .885 & .814 & .389 & .745 & .855 & .147 & .372 & .805 & .450 & $-$.366 & $-$.159 & .079 & .369 & .979\\
+Rank-3 completion & .908 & .420 & .853 & .637 & .600 & .767 & .837 & .284 & .322 & .738 & .396 & $-$.132 & $-$.212 & .299 & .299 & .745\\
+\midrule
+Best of six$^c$ & .920 & .718 & .886 & .832 & .630 & .767 & .860 & .516 & .488 & .835 & .542 & .613 & .440 & & & \\
+\bottomrule
+\end{tabular}
+\smallskip
+\parbox{\textwidth}{\scriptsize Dyad: single dyads withheld (552 ordered pairs). Type: whole type blocks withheld, pair-weighted within-block $\rho$, with PCC settings and blend weights chosen without the evaluated block. R25, R50: random 25\% and 50\% of dyads withheld (mean of 20 repetitions; standard deviations over repetitions in \texttt{results2/pcc2\_target.json}). C1, C3, C6: cold start with $m$ anchor relations, median over concepts, mean of five repetitions. SrcA, SrcB: three simulated sources that each recorded two concept types. Th50, Th25: random thinning to 50\% and 25\% of directed edges (20 repetitions). St50, St25: strength thinning to the top 50\% and 25\% of edges. W2: worst-case regret over Dyad and Type; W11: over the first 11 regimes; W13: over all 13. Regret is the gap to the best of six methods (PCC with $\lambda=.003$, $\gamma=.5$; rank blend; product; Katz; logit soft-impute; rank-3 completion). Settings are chosen on 2013--2018 and kept fixed in every regime. $^a$Setting of the earlier version (grid $\lambda\ge0.03$); its Dyad and Type values are those of that version. $^b$Chosen by minimax over all five development regimes of Table~S26 ($\lambda=0.003$, $\gamma=1$; $w=0.7$); type design with one setting for every block. $^c$Rows 1, 4, 8 and 10--12. ComplEx reached .896 (Dyad) and .657 (Type) and NMF .907 (Dyad); including them changes no W2 ranking. Regrets are computed from unrounded $\rho$ and may differ by 0.001 from differences of the printed levels (raw blend W11 0.0524; \texttt{report\_checks.py}).}
+\end{table*}
+\setcounter{table}{28}\begin{table*}[!t]
+\caption{Pre-Specified Test on NHANES 2021--2023: Every Method Under Every Regime (2013--2018 Predicts 2021--2023)}
+\centering\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}l c c c c c c c c c c@{}}
+\toprule
+Method & Dyad & Type & R25 & R50 & C1 & C3 & C6 & SrcA & SrcB & W9\\
+\midrule
+PCC & .781 & .588 & .740 & .656 & .414 & .680 & .728 & .327 & .299 & .154\\
+Rank blend & .824 & .614 & .802 & .738 & .512 & .706 & .785 & .373 & .236 & .094\\
+Raw blend & .815 & .601 & .791 & .727 & .528 & .704 & .776 & .418 & .242 & .089\\
+Relation-scale blend & .812 & .599 & .792 & .733 & .489 & .724 & .779 & .324 & .261 & .079\\
+Product & .771 & .603 & .733 & .649 & .510 & .687 & .722 & .314 & .263 & .094\\
+Hamacher & .753 & -- & .720 & .637 & .492 & .647 & .701 & .240 & .289 & --\\
+Katz & .633 & .613 & .628 & .570 & .568 & .643 & .708 & .128 & .331 & .245\\
+Soft-impute (logit) & .842 & .541 & .821 & .744 & .357 & .666 & .758 & .281 & .135 & .211\\
+Rank-3 & .861 & .352 & .816 & .607 & .562 & .718 & .803 & .312 & .145 & .261\\
+\bottomrule
+\end{tabular}
+\smallskip
+\parbox{\textwidth}{\scriptsize Columns as in Table~S25; W9: worst-case regret over the nine regimes against the best of the six methods (PCC, rank blend, product, Katz, soft-impute, rank-3). Dyad and Type are the full-sample values of the pre-specified JRR analysis (Table~III of the main text); the other regimes are descriptive (D1 of the plan), means over 20 (random dyads) or five (cold start) repetitions. Thinning was not part of the plan. Sample: 6,337 adults in DPQ\_L, 5,455 with nine valid items and positive MEC weight; 15 strata; Spearman correlation of the 2021--2023 relation with 2013--2018: 0.881; with 2007--2012: 0.873. Hamacher was not run in the type design. Regrets are computed from unrounded $\rho$ and may differ by 0.001 from differences of the printed levels (W9: relation-scale blend 0.0788, raw blend 0.0888, rank blend 0.0942, product 0.0944). Of the three blends, the relation-scale blend had the largest W11 in 2007--2012 (Table~S25: 0.126, against 0.101 for the rank blend and 0.052 for the raw blend) and the smallest W9 here; the order of the blends is therefore descriptive. The relation-scale blend ($w=0.8$, chosen on 2013--2018) is not in the reference set; its row, like the raw blend's, is descriptive. The raw blend's soft-impute penalty was set to $\lambda=0.03$ after the plan was committed and before any cycle-L result was computed (Supplementary Methods, pre-specified test on NHANES 2021--2023); the raw blend is not in the reference set and no pre-specified hypothesis involves it. Single-dyad S1 by pair group: Table~S31. Scripts: \texttt{pcc\_checks.py c21}, \texttt{c21regimes}; \texttt{report\_checks.py}.}
+\end{table*}
+\setcounter{table}{29}\begin{table}[!t]
+\caption{Pre-Specified Test of RQ1 and RQ2: 2013--2018 Predicts 2005--2006 (4,799 Adults)}
+
+\centering
+\scriptsize
+\setlength{\tabcolsep}{1.0pt}
+\begin{tabular}{@{}l l c c c c@{}}
+\toprule
+ & Pre-specified rule & Estimate [95\% CI] & Met & \shortstack{$P$(met$\,\mid$\\$\Delta{=}.03)^{b}$} & TOST $p^{a}$\\
+\midrule
+H1 & rank-3 $-$ prod.\ $>0$, dyads & 0.028 [$-$.008, .064] & no & .37 & .46/.12\\
+H2 & prod.\ $-$ Ham., sym., CI $\ni0$ & $-0.008$ [$-$.037, .022] & yes & .49 & .071/.003\\
+H3 & prod.\ $-$ min.\ $>0$ & 0.145 [.088, .203] & yes & .17 & --\\
+H4 & prod.\ $-$ SI (raw) $>0$, blocks & 0.143 [.073, .213] & yes & .13 & --\\
+ & \quad SI logit (not pre-specified) & 0.086 [$-$.002, .174] & no & & --\\
+H5 & prod.\ $-$ Katz, blocks, CI $\ni0$ & 0.001 [$-$.035, .037] & yes & .63 & .060/.004\\
+H6 & query: prod.\ $\ge$ min. & 5 vs 4 of 9 & descr. & -- & --\\
+\multicolumn{2}{@{}l}{No inactivity (23 concepts): H1} & 0.021 [$-$.025, .067] & no & & \\
+\multicolumn{2}{@{}l}{\quad H2 / H3 / H4 / H5} & \multicolumn{2}{l}{same decisions as above} & & \\
+\bottomrule
+\end{tabular}
+
+\smallskip
+\parbox{\columnwidth}{\scriptsize Spearman $\rho$; levels: product 0.830, rank-3 0.858, minimum 0.685 (directed); product 0.758, Hamacher 0.766 (symmetric); pair-weighted block means: product 0.682, soft-impute 0.539 (raw scale) and 0.596 (logit scale), Katz 0.681. Levels of the six methods that define regret, single dyads / type blocks: PCC 0.838/0.677, rank blend 0.864/0.679, product 0.830/0.682, Katz 0.723/0.681, logit soft-impute 0.859/0.596, rank-3 0.858/0.415 (\texttt{report\_checks.py}). JRR over 45 + 15 strata. Plan: \texttt{confirmatory/PLAN.md}. $^{a}$Two one-sided tests added after the pre-specified test on the 90\% JRR interval, margins $\pm0.03$/$\pm0.05$; not part of the pre-specified rules. SI: soft-impute. $^{b}P(\text{met}\mid\Delta{=}0.03)$: probability that the rule is met if the true difference $\Delta$ is 0.03, normal approximation with the 2005--2006 JRR standard error (Supplementary Table S14). H2 and H5 are non-detection rules; H6 is descriptive and is not counted. Main Table~III repeats H1--H3 as S1--S3 beside the 2021--2023 test.}
+\end{table}
+\setcounter{table}{30}\begin{table}[!t]
+\caption{Rank-3 Completion Against the Product With Single Dyads Withheld, by Pair Group (Secondary Hypothesis S1)}
+\centering\scriptsize
+\setlength{\tabcolsep}{2.2pt}
+\begin{tabular}{@{}l r c c c c c c@{}}
+\toprule
+ & & \multicolumn{3}{c}{2007--2012 target} & \multicolumn{3}{c}{2021--2023 target}\\
+\cmidrule(lr){3-5}\cmidrule(l){6-8}
+Pair group & Pairs & $\rho$ dev. & Product & R3 $-$ prod. & $\rho$ dev. & Product & R3 $-$ prod.\\
+\midrule
+Symptom--symptom & 72 & 0.988 & 0.920 & $-0.004$ & 0.972 & 0.921 & 0.005\\
+Symptom--correlate & 270 & 0.923 & 0.908 & $-0.026$ & 0.778 & 0.665 & 0.097\\
+Correlate--correlate & 210 & 0.955 & 0.796 & 0.079 & 0.925 & 0.829 & 0.041\\
+\midrule
+All directed pairs & 552 & 0.954 & 0.878 & 0.030 & 0.881 & 0.771 & 0.089\\
+\bottomrule
+\end{tabular}
+\smallskip
+\parbox{\columnwidth}{\scriptsize $\rho$ dev.: Spearman correlation of the target relation with the 2013--2018 relation within the group. Product: $\rho$ of the product's best path with the target on the withheld pairs of the group; R3 $-$ prod.: rank-3 completion minus the product. Symptom--correlate pairs include both directions. Mean membership of symptom--correlate relations: 0.079 (2013--2018), 0.083 (2007--2012), 0.060 (2021--2023). Group-wise values are descriptive; the pre-specified S1 is the last row. Script: \texttt{pcc\_limits.py s1}; also in \texttt{results2/report\_checks.json} (\texttt{s1\_by\_pair\_group}).}
+\end{table}
+\begin{thebibliography}{1}
+\bibitem{zen} H. B. Truong and V. A. Phan Thi, ``fuzzy-tnorm-nhanes: Code, derived results and manuscript source, version 2.4.0,'' Zenodo [software and dataset], 2026, doi: 10.5281/zenodo.23790456 (concept record). Extended supplementary material: \texttt{supplementary/Supplementary\_material\_extended.pdf}.
+\end{thebibliography}
+\end{document}
